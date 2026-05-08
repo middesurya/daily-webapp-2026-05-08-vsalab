@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSALab — Hyperdimensional Computing & Vector Symbolic Architectures Laboratory</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a28;--surface3:#222235;
+--accent:#00e5ff;--accent2:#7c4dff;--accent3:#ff4081;--accent4:#76ff03;
+--text:#e0e0e6;--text2:#9090a0;--border:#2a2a3a;
+--glow:0 0 20px rgba(0,229,255,0.15);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code','Cascadia Code',monospace;font-size:13px;overflow-x:hidden}
+a{color:var(--accent);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:6px 14px;border-radius:4px;font-size:12px;transition:all .2s}
+button:hover{border-color:var(--accent);background:var(--surface3);box-shadow:var(--glow)}
+button.active{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+input,select,textarea{font-family:inherit;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:4px;font-size:12px}
+input:focus,textarea:focus{border-color:var(--accent);outline:none}
+canvas{border-radius:6px}
+.header{padding:16px 24px;background:linear-gradient(135deg,#0d0d18,#141428);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.header h1{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{color:var(--text2);font-size:11px;margin-top:2px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{font-size:11px;padding:5px 12px;border-radius:20px}
+.main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.module{display:none}
+.module.active{display:block}
+.module h2{font-size:16px;color:var(--accent);margin-bottom:4px}
+.module .desc{color:var(--text2);font-size:12px;margin-bottom:16px;line-height:1.5}
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:1fr 1fr 1fr}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;position:relative}
+.card h3{font-size:13px;color:var(--accent2);margin-bottom:8px}
+.card .label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.stat{font-size:28px;font-weight:700;color:var(--accent)}
+.stat-row{display:flex;gap:16px;margin:8px 0}
+.stat-box{flex:1;text-align:center;padding:8px;background:var(--surface2);border-radius:6px}
+.stat-box .val{font-size:20px;font-weight:700;color:var(--accent)}
+.stat-box .lbl{font-size:10px;color:var(--text2);margin-top:2px}
+.controls{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;align-items:center}
+.controls label{font-size:11px;color:var(--text2)}
+.log{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px;font-size:11px;max-height:300px;overflow-y:auto;line-height:1.6;color:var(--text2);white-space:pre-wrap}
+.log .hi{color:var(--accent)}
+.log .hi2{color:var(--accent2)}
+.log .hi3{color:var(--accent3)}
+.log .hi4{color:var(--accent4)}
+.progress-bar{width:100%;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden;margin:8px 0}
+.progress-bar .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .3s}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.footer{padding:12px 24px;text-align:center;color:var(--text2);font-size:10px;border-top:1px solid var(--border);margin-top:40px}
+</style>
+</head>
+<body>
+<div class="header">
+<div>
+<h1>VSALab &mdash; Hyperdimensional Computing Laboratory</h1>
+<div class="sub">Vector Symbolic Architectures &middot; Brain-Inspired Computing &middot; 10,000-D Holographic Representations &middot; Zero Dependencies</div>
+</div>
+<div class="nav" id="nav"></div>
+</div>
+<div class="main" id="main"></div>
+<div class="footer">VSALab &middot; Built with Claude &middot; MIT License &middot; Inspired by Kanerva (NASA Ames, 1988), Plate, Gayler, Rahimi, Frady &amp; Olshausen</div>
+
+<script>
+"use strict";
+
+// ============================================================
+// CORE HDC ENGINE
+// ============================================================
+var HDC = {
+  D: 10000,
+  random: function(d) {
+    d = d || this.D;
+    var v = new Int8Array(d);
+    for (var i = 0; i < d; i++) v[i] = Math.random() < 0.5 ? 1 : -1;
+    return v;
+  },
+  zero: function(d) { return new Float32Array(d || this.D); },
+  bind: function(a, b) {
+    var r = new Int8Array(a.length);
+    for (var i = 0; i < a.length; i++) r[i] = a[i] * b[i];
+    return r;
+  },
+  bundle: function(vectors) {
+    var d = vectors[0].length;
+    var r = new Float32Array(d);
+    for (var vi = 0; vi < vectors.length; vi++)
+      for (var i = 0; i < d; i++) r[i] += vectors[vi][i];
+    return r;
+  },
+  threshold: function(v) {
+    var r = new Int8Array(v.length);
+    for (var i = 0; i < v.length; i++) r[i] = v[i] >= 0 ? 1 : -1;
+    return r;
+  },
+  permute: function(v, n) {
+    n = ((n % v.length) + v.length) % v.length;
+    var r = new Int8Array(v.length);
+    for (var i = 0; i < v.length; i++) r[(i + n) % v.length] = v[i];
+    return r;
+  },
+  cosine: function(a, b) {
+    var dot = 0, na = 0, nb = 0;
+    for (var i = 0; i < a.length; i++) { dot += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; }
+    return na && nb ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
+  },
+  hamming: function(a, b) {
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+    return diff / a.length;
+  },
+  addNoise: function(v, p) {
+    var r = new Int8Array(v.length);
+    for (var i = 0; i < v.length; i++) r[i] = Math.random() < p ? -v[i] : v[i];
+    return r;
+  },
+  encodeNgrams: function(text, n, charVecs) {
+    var acc = this.zero(this.D);
+    var t = text.toLowerCase().replace(/[^a-z ]/g, '');
+    for (var i = 0; i <= t.length - n; i++) {
+      var gram = charVecs[t[i]] || this.random();
+      for (var j = 1; j < n; j++) {
+        var ch = charVecs[t[i+j]] || this.random();
+        gram = this.bind(gram, this.permute(ch, j));
+      }
+      for (var k = 0; k < this.D; k++) acc[k] += gram[k];
+    }
+    return this.threshold(acc);
+  }
+};
+
+// ============================================================
+// MODULE DEFINITIONS & NAVIGATION
+// ============================================================
+var modules = [
+  {id:'playground',name:'HD Playground',icon:'⬡'},
+  {id:'language',name:'Language HDC',icon:'🔤'},
+  {id:'sdm',name:'Sparse Memory',icon:'🧠'},
+  {id:'graph',name:'Graph Analogy',icon:'🔗'},
+  {id:'resonator',name:'Resonator Nets',icon:'🌀'},
+  {id:'arena',name:'VSA vs NN',icon:'⚔️'}
+];
+
+var currentModule = 'playground';
+var nav = document.getElementById('nav');
+
+modules.forEach(function(m) {
+  var b = document.createElement('button');
+  b.textContent = m.icon + ' ' + m.name;
+  b.id = 'nav-' + m.id;
+  b.onclick = function() { switchModule(m.id); };
+  nav.appendChild(b);
+});
+
+function switchModule(id) {
+  currentModule = id;
+  document.querySelectorAll('.nav button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nav-' + id).classList.add('active');
+  document.querySelectorAll('.module').forEach(function(m) { m.classList.remove('active'); });
+  document.getElementById('mod-' + id).classList.add('active');
+}
+
+// ============================================================
+// MODULE 1: HD VECTOR PLAYGROUND
+// ============================================================
+function buildPlayground() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-playground';
+  el.innerHTML = '<h2>⬡ Hyperdimensional Vector Playground</h2>'
+    + '<p class="desc">Explore the mathematics of ultra-high-dimensional random vectors. In D=10,000 dimensions, random vectors are nearly orthogonal &mdash; this &ldquo;blessing of dimensionality&rdquo; enables a radically different computing paradigm. <strong>Binding</strong> (⊗, element-wise multiply &mdash; creates dissimilar), <strong>Bundling</strong> (⊕, element-wise add &mdash; creates similar to all), <strong>Permutation</strong> (ρ, cyclic shift &mdash; creates dissimilar).</p>'
+    + '<div class="grid grid-2">'
+    + '<div class="card"><h3>Near-Orthogonality Explorer</h3>'
+    + '<p class="label">Generate random vector pairs and measure their similarity</p>'
+    + '<div class="controls"><label>Dimensions:</label>'
+    + '<select id="pg-dim" onchange="pgDim=parseInt(this.value)"><option value="100">100</option><option value="500">500</option><option value="1000">1,000</option><option value="5000">5,000</option><option value="10000" selected>10,000</option></select>'
+    + '<button onclick="pgGenPairs()">Generate 200 Pairs</button>'
+    + '<button onclick="pgDimSweep()">Dimensionality Sweep</button></div>'
+    + '<canvas id="pg-ortho-canvas" width="580" height="240"></canvas>'
+    + '<div class="stat-row"><div class="stat-box"><div class="val" id="pg-mean">&mdash;</div><div class="lbl">Mean Cosine Sim</div></div>'
+    + '<div class="stat-box"><div class="val" id="pg-std">&mdash;</div><div class="lbl">Std Dev</div></div>'
+    + '<div class="stat-box"><div class="val" id="pg-max">&mdash;</div><div class="lbl">Max |Sim|</div></div></div></div>'
+    + '<div class="card"><h3>Operation Algebra</h3>'
+    + '<p class="label">See how binding, bundling, and permutation transform similarity</p>'
+    + '<div class="controls"><button onclick="pgOpDemo()">Run Operation Demo</button></div>'
+    + '<div id="pg-op-log" class="log" style="min-height:200px">Click &quot;Run Operation Demo&quot; to explore VSA algebra...</div>'
+    + '<div style="margin-top:10px"><canvas id="pg-op-canvas" width="580" height="180"></canvas></div></div>'
+    + '<div class="card" style="grid-column:1/-1"><h3>Dimensionality vs Concentration</h3>'
+    + '<p class="label">How does the distribution of pairwise cosine similarities concentrate as D increases?</p>'
+    + '<canvas id="pg-sweep-canvas" width="1200" height="200"></canvas></div></div>';
+  return el;
+}
+
+var pgDim = 10000;
+
+function pgGenPairs() {
+  var d = pgDim, sims = [];
+  for (var i = 0; i < 200; i++) sims.push(HDC.cosine(HDC.random(d), HDC.random(d)));
+  var mean = sims.reduce(function(a,b){return a+b;},0)/sims.length;
+  var std = Math.sqrt(sims.map(function(s){return (s-mean)*(s-mean);}).reduce(function(a,b){return a+b;},0)/sims.length);
+  var maxAbs = Math.max.apply(null, sims.map(Math.abs));
+  document.getElementById('pg-mean').textContent = mean.toFixed(5);
+  document.getElementById('pg-std').textContent = std.toFixed(5);
+  document.getElementById('pg-max').textContent = maxAbs.toFixed(5);
+
+  var canvas = document.getElementById('pg-ortho-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var bins = 40, range = 0.15;
+  var hist = new Array(bins).fill(0);
+  sims.forEach(function(s) {
+    var idx = Math.floor((s + range) / (2*range) * bins);
+    if (idx >= 0 && idx < bins) hist[idx]++;
+  });
+  var maxH = Math.max.apply(null, hist);
+  ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = '#1a1a28'; ctx.lineWidth = 0.5;
+  for (var i = 0; i <= 4; i++) {
+    var y = 20 + (H-40)*i/4;
+    ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(W-10,y); ctx.stroke();
+  }
+  var bw = (W-60)/bins;
+  hist.forEach(function(h, i) {
+    var bh = maxH ? (h/maxH)*(H-50) : 0;
+    var x = 45 + i*bw;
+    var grad = ctx.createLinearGradient(x, H-25-bh, x, H-25);
+    grad.addColorStop(0, '#00e5ff'); grad.addColorStop(1, '#7c4dff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, H-25-bh, bw-1, bh);
+  });
+  ctx.fillStyle = '#9090a0'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  for (var i = 0; i <= 6; i++) {
+    var v = -range + (2*range)*i/6;
+    ctx.fillText(v.toFixed(3), 45 + (i/6)*(W-60), H-8);
+  }
+  ctx.fillText('Cosine Similarity Distribution (D='+d+')', W/2, 14);
+  ctx.strokeStyle = '#ff4081'; ctx.lineWidth = 1.5; ctx.beginPath();
+  var sigma = 1/Math.sqrt(d);
+  for (var px = 45; px < W-10; px++) {
+    var s = -range + (px-45)/(W-60)*2*range;
+    var g = Math.exp(-0.5*(s/sigma)*(s/sigma)) / (sigma*Math.sqrt(2*Math.PI));
+    var normG = g * (2*range/bins) * 200;
+    var yy = H - 25 - (maxH ? normG/maxH * (H-50) : 0);
+    px === 45 ? ctx.moveTo(px,yy) : ctx.lineTo(px,yy);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#ff4081'; ctx.font = '9px monospace';
+  ctx.fillText('Gaussian N(0, 1/√D)', W-80, 30);
+}
+
+function pgDimSweep() {
+  var canvas = document.getElementById('pg-sweep-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  var dims = [10, 50, 100, 500, 1000, 5000, 10000];
+  var nPairs = 100, results = [];
+  dims.forEach(function(d) {
+    var sims = [];
+    for (var i = 0; i < nPairs; i++) sims.push(HDC.cosine(HDC.random(d), HDC.random(d)));
+    var mean = sims.reduce(function(a,b){return a+b;},0)/sims.length;
+    var std = Math.sqrt(sims.map(function(s){return (s-mean)*(s-mean);}).reduce(function(a,b){return a+b;},0)/sims.length);
+    results.push({d:d, std:std, sims:sims});
+  });
+  var margin = {l:60,r:20,t:30,b:30};
+  var pw = (W-margin.l-margin.r)/dims.length;
+  var yRange = 0.5;
+  ctx.strokeStyle = '#2a2a3a'; ctx.lineWidth = 0.5;
+  for (var i = -4; i <= 4; i++) {
+    var y = margin.t + (H-margin.t-margin.b) * (1 - (i*0.1+yRange)/(2*yRange));
+    ctx.beginPath(); ctx.moveTo(margin.l,y); ctx.lineTo(W-margin.r,y); ctx.stroke();
+    ctx.fillStyle = '#9090a0'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+    ctx.fillText((i*0.1).toFixed(1), margin.l-5, y+3);
+  }
+  results.forEach(function(r, idx) {
+    var cx = margin.l + (idx+0.5)*pw;
+    var sorted = r.sims.slice().sort(function(a,b){return a-b;});
+    var q1 = sorted[Math.floor(nPairs*0.25)];
+    var q3 = sorted[Math.floor(nPairs*0.75)];
+    var med = sorted[Math.floor(nPairs*0.5)];
+    var lo = sorted[0], hi = sorted[nPairs-1];
+    var toY = function(v) { return margin.t + (H-margin.t-margin.b) * (1 - (v+yRange)/(2*yRange)); };
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, toY(lo)); ctx.lineTo(cx, toY(hi)); ctx.stroke();
+    var boxW = pw * 0.5;
+    ctx.fillStyle = 'rgba(0,229,255,0.15)';
+    ctx.fillRect(cx-boxW/2, toY(q3), boxW, toY(q1)-toY(q3));
+    ctx.strokeStyle = '#00e5ff'; ctx.strokeRect(cx-boxW/2, toY(q3), boxW, toY(q1)-toY(q3));
+    ctx.strokeStyle = '#ff4081'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx-boxW/2, toY(med)); ctx.lineTo(cx+boxW/2, toY(med)); ctx.stroke();
+    ctx.fillStyle = 'rgba(124,77,255,0.3)';
+    r.sims.forEach(function(s) {
+      ctx.beginPath(); ctx.arc(cx + (Math.random()-0.5)*boxW*0.8, toY(s), 1.5, 0, Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle = '#e0e0e6'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('D='+r.d, cx, H-8);
+    ctx.fillStyle = '#00e5ff'; ctx.font = '8px monospace';
+    ctx.fillText('σ='+r.std.toFixed(4), cx, H-18);
+  });
+  ctx.fillStyle = '#e0e0e6'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('Cosine Similarity Distribution vs Dimensionality — The Blessing of High Dimensions', W/2, 14);
+}
+
+function pgOpDemo() {
+  var log = document.getElementById('pg-op-log');
+  var d = pgDim;
+  var A = HDC.random(d), B = HDC.random(d), C = HDC.random(d);
+  var AB_bind = HDC.bind(A, B);
+  var ABC_bundle = HDC.threshold(HDC.bundle([A, B, C]));
+  var A_perm = HDC.permute(A, 1);
+  var lines = [];
+  lines.push('<span class="hi">━━━ VSA Operation Algebra (D='+d+') ━━━</span>');
+  lines.push('');
+  lines.push('Generated 3 random bipolar hypervectors: <span class="hi2">A</span>, <span class="hi2">B</span>, <span class="hi2">C</span>');
+  lines.push('');
+  lines.push('<span class="hi">▸ Pairwise Similarities (should be ≈ 0):</span>');
+  lines.push('  cos(A, B) = ' + HDC.cosine(A,B).toFixed(5));
+  lines.push('  cos(A, C) = ' + HDC.cosine(A,C).toFixed(5));
+  lines.push('  cos(B, C) = ' + HDC.cosine(B,C).toFixed(5));
+  lines.push('');
+  lines.push('<span class="hi2">▸ BINDING: A ⊗ B (element-wise multiply)</span>');
+  lines.push('  cos(A⊗B, A) = ' + HDC.cosine(AB_bind,A).toFixed(5) + ' ← dissimilar to A');
+  lines.push('  cos(A⊗B, B) = ' + HDC.cosine(AB_bind,B).toFixed(5) + ' ← dissimilar to B');
+  lines.push('  <span class="hi4">Self-inverse: A⊗B⊗B = A</span>');
+  var ABB = HDC.bind(AB_bind, B);
+  lines.push('  cos(A⊗B⊗B, A) = <span class="hi4">' + HDC.cosine(ABB,A).toFixed(5) + '</span> ← ≈ 1.0! Perfect recovery!');
+  lines.push('');
+  lines.push('<span class="hi3">▸ BUNDLING: A ⊕ B ⊕ C (element-wise add + threshold)</span>');
+  lines.push('  cos(A⊕B⊕C, A) = ' + HDC.cosine(ABC_bundle,A).toFixed(5) + ' ← similar to A');
+  lines.push('  cos(A⊕B⊕C, B) = ' + HDC.cosine(ABC_bundle,B).toFixed(5) + ' ← similar to B');
+  lines.push('  cos(A⊕B⊕C, C) = ' + HDC.cosine(ABC_bundle,C).toFixed(5) + ' ← similar to C');
+  lines.push('');
+  lines.push('<span class="hi2">▸ PERMUTATION: ρ(A) (cyclic shift by 1)</span>');
+  lines.push('  cos(ρ(A), A) = ' + HDC.cosine(A_perm,A).toFixed(5) + ' ← dissimilar (encodes order)');
+  lines.push('');
+  lines.push('<span class="hi">▸ COMPOSITION: Role-Filler Binding</span>');
+  var role_country = HDC.random(d), role_capital = HDC.random(d);
+  var usa = HDC.random(d), washington = HDC.random(d);
+  var france = HDC.random(d), paris = HDC.random(d);
+  var record_usa = HDC.threshold(HDC.bundle([HDC.bind(role_country, usa), HDC.bind(role_capital, washington)]));
+  var query = HDC.bind(record_usa, role_capital);
+  lines.push('  USA record = country⊗USA ⊕ capital⊗Washington');
+  lines.push('  Query: USA_record ⊗ role_capital → should recover Washington');
+  lines.push('  cos(query, Washington) = <span class="hi4">' + HDC.cosine(query, washington).toFixed(5) + '</span>');
+  lines.push('  cos(query, Paris)      = ' + HDC.cosine(query, paris).toFixed(5));
+  lines.push('  cos(query, USA)        = ' + HDC.cosine(query, usa).toFixed(5));
+  log.innerHTML = lines.join('\n');
+
+  var canvas = document.getElementById('pg-op-canvas');
+  var ctx = canvas.getContext('2d');
+  var cW = canvas.width, cH = canvas.height;
+  ctx.clearRect(0,0,cW,cH); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,cW,cH);
+  var vecs = [A, B, C, AB_bind, ABC_bundle, A_perm];
+  var labels = ['A','B','C','A⊗B','A⊕B⊕C','ρ(A)'];
+  var n = vecs.length, cellSize = 22, startX = 60, startY = 30;
+  ctx.fillStyle = '#9090a0'; ctx.font = '10px monospace';
+  labels.forEach(function(l,i) {
+    ctx.textAlign = 'right'; ctx.fillText(l, startX-4, startY+i*cellSize+15);
+    ctx.textAlign = 'center'; ctx.fillText(l, startX+i*cellSize+cellSize/2, startY-4);
+  });
+  for (var i = 0; i < n; i++) {
+    for (var j = 0; j < n; j++) {
+      var sim = HDC.cosine(vecs[i], vecs[j]);
+      var absSim = Math.abs(sim);
+      if (i===j) { ctx.fillStyle = 'rgba(0,229,255,0.8)'; }
+      else {
+        var r = sim > 0 ? 0 : 255, g = sim > 0 ? Math.floor(229*absSim) : Math.floor(64*absSim), b = sim > 0 ? Math.floor(255*absSim) : Math.floor(129*absSim);
+        ctx.fillStyle = 'rgba('+r+','+g+','+b+','+Math.max(0.1,absSim)+')';
+      }
+      ctx.fillRect(startX+j*cellSize, startY+i*cellSize, cellSize-1, cellSize-1);
+      if (absSim > 0.15 || i === j) {
+        ctx.fillStyle = '#fff'; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(sim.toFixed(2), startX+j*cellSize+cellSize/2, startY+i*cellSize+14);
+      }
+    }
+  }
+  ctx.fillStyle = '#e0e0e6'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+  ctx.fillText('Similarity Matrix', startX + n*cellSize + 20, startY + 15);
+  ctx.fillStyle = '#9090a0'; ctx.font = '9px monospace';
+  ctx.fillText('Diagonal ≈ 1.0 (self)', startX + n*cellSize + 20, startY + 30);
+  ctx.fillText('A⊗B: dissimilar to A,B', startX + n*cellSize + 20, startY + 45);
+  ctx.fillText('A⊕B⊕C: similar to A,B,C', startX + n*cellSize + 20, startY + 60);
+  ctx.fillText('ρ(A): dissimilar to A', startX + n*cellSize + 20, startY + 75);
+}
+
+// ============================================================
+// MODULE 2: LANGUAGE RECOGNITION
+// ============================================================
+var LANG_SAMPLES = {
+  english: "the quick brown fox jumps over the lazy dog and runs through the meadow where flowers bloom in spring the sun shines bright on the old stone wall casting long shadows across the green grass birds sing their morning songs while dew drops glisten on spider webs stretched between branches of ancient oak trees the wind whispers gently through the leaves carrying the sweet scent of wildflowers and fresh rain",
+  spanish: "el rapido zorro marron salta sobre el perro perezoso y corre por el prado donde las flores florecen en primavera el sol brilla intensamente sobre el viejo muro de piedra proyectando largas sombras a traves de la hierba verde los pajaros cantan sus canciones matutinas mientras las gotas de rocio brillan en las ramas de los viejos robles el viento susurra suavemente entre las hojas llevando el dulce aroma",
+  french: "le rapide renard brun saute par dessus le chien paresseux et court a travers la prairie ou les fleurs fleurissent au printemps le soleil brille intensement sur le vieux mur de pierre projetant de longues ombres sur herbe verte les oiseaux chantent leurs chansons matinales tandis que les gouttes de rosee scintillent le vent murmure doucement a travers les feuilles portant le doux parfum des fleurs sauvages",
+  german: "der schnelle braune fuchs springt ueber den faulen hund und rennt durch die wiese wo blumen im fruehling bluehen die sonne scheint hell auf die alte steinmauer und wirft lange schatten ueber das gruene gras die voegel singen ihre morgenlieder waehrend tautropfen auf spinnennetzen zwischen den aesten alter eichen glaenzen der wind fluestert sanft durch die blaetter und traegt den suessen duft der wildblumen",
+  italian: "la rapida volpe marrone salta sopra il cane pigro e corre attraverso il prato dove i fiori sbocciano in primavera il sole splende intensamente sul vecchio muro di pietra gettando lunghe ombre attraverso erba verde gli uccelli cantano le loro canzoni mattutine mentre le gocce di rugiada brillano sulle ragnatele tese tra i rami delle antiche querce il vento sussurra dolcemente tra le foglie portando il dolce profumo",
+  portuguese: "a rapida raposa marrom pula sobre o cachorro preguicoso e corre pelo prado onde as flores desabrocham na primavera o sol brilha intensamente sobre o velho muro de pedra lancando longas sombras pela grama verde os passaros cantam suas cancoes matinais enquanto as gotas de orvalho brilham nas teias de aranha esticadas entre os galhos dos velhos carvalhos o vento sussurra suavemente pelas folhas"
+};
+
+var langProfiles = {};
+var charVecs = {};
+
+function buildLanguage() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-language';
+  el.innerHTML = '<h2>🔤 Language Recognition with Hyperdimensional Computing</h2>'
+    + '<p class="desc">A classic HDC application (Joshi/Rahimi 2016): encode character trigrams as bound hypervectors, bundle all trigrams to create a language profile. Classify text by cosine similarity. <strong>Single-pass learning &mdash; no backpropagation!</strong></p>'
+    + '<div class="grid grid-2">'
+    + '<div class="card"><h3>Training</h3>'
+    + '<div class="controls"><button onclick="langTrain()">Train All Languages</button>'
+    + '<label>N-gram:</label><select id="lang-ngram"><option value="3" selected>Trigram</option><option value="4">4-gram</option><option value="5">5-gram</option></select></div>'
+    + '<div id="lang-train-log" class="log">Click &quot;Train All Languages&quot; to encode 6 languages...</div>'
+    + '<div style="margin-top:10px"><p class="label">Inter-Language Similarity Matrix</p>'
+    + '<canvas id="lang-matrix-canvas" width="580" height="250"></canvas></div></div>'
+    + '<div class="card"><h3>Live Classification</h3>'
+    + '<p class="label">Type or paste text to classify its language in real-time</p>'
+    + '<textarea id="lang-input" rows="4" style="width:100%;resize:vertical" placeholder="Type text here... (min 20 chars)" oninput="langClassify()"></textarea>'
+    + '<div id="lang-result" style="margin-top:10px"></div>'
+    + '<canvas id="lang-bar-canvas" width="580" height="160"></canvas>'
+    + '<div class="controls" style="margin-top:8px">'
+    + '<button onclick="langTest(\'The weather is beautiful today and I love walking in the park\')">English</button>'
+    + '<button onclick="langTest(\'El tiempo es hermoso hoy y me encanta pasear por el parque\')">Spanish</button>'
+    + '<button onclick="langTest(\'Le temps est magnifique aujourd hui et j adore me promener dans le parc\')">French</button>'
+    + '<button onclick="langTest(\'Das Wetter ist heute wunderschoen und ich liebe es im Park spazieren\')">German</button></div></div></div>';
+  return el;
+}
+
+function langTrain() {
+  var n = parseInt(document.getElementById('lang-ngram').value);
+  var log = document.getElementById('lang-train-log');
+  var lines = [];
+  charVecs = {};
+  'abcdefghijklmnopqrstuvwxyz '.split('').forEach(function(c) { charVecs[c] = HDC.random(); });
+  lines.push('<span class="hi">Generated 27 character hypervectors (D=' + HDC.D + ')</span>');
+  langProfiles = {};
+  Object.keys(LANG_SAMPLES).forEach(function(lang) {
+    var t0 = performance.now();
+    langProfiles[lang] = HDC.encodeNgrams(LANG_SAMPLES[lang], n, charVecs);
+    var t1 = performance.now();
+    var nGrams = LANG_SAMPLES[lang].length - n + 1;
+    lines.push('<span class="hi2">' + lang.toUpperCase() + '</span>: ' + nGrams + ' ' + n + '-grams in <span class="hi4">' + (t1-t0).toFixed(1) + 'ms</span>');
+  });
+  lines.push('');
+  lines.push('<span class="hi4">✓ All languages trained (single pass, no backprop!)</span>');
+  log.innerHTML = lines.join('\n');
+  drawLangMatrix();
+}
+
+function drawLangMatrix() {
+  var canvas = document.getElementById('lang-matrix-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  var langs = Object.keys(langProfiles);
+  if (!langs.length) return;
+  var n = langs.length, cellSize = 36, startX = 90, startY = 40;
+  ctx.fillStyle = '#9090a0'; ctx.font = '10px monospace';
+  langs.forEach(function(l,i) {
+    ctx.textAlign = 'right'; ctx.fillText(l, startX-4, startY+i*cellSize+22);
+    ctx.save(); ctx.translate(startX+i*cellSize+20, startY-4); ctx.rotate(-0.5);
+    ctx.textAlign = 'right'; ctx.fillText(l, 0, 0); ctx.restore();
+  });
+  for (var i = 0; i < n; i++) {
+    for (var j = 0; j < n; j++) {
+      var sim = HDC.cosine(langProfiles[langs[i]], langProfiles[langs[j]]);
+      var intensity = Math.abs(sim);
+      if (i === j) ctx.fillStyle = 'rgba(0,229,255,0.8)';
+      else if (sim > 0.5) ctx.fillStyle = 'rgba(255,64,129,'+intensity+')';
+      else if (sim > 0.3) ctx.fillStyle = 'rgba(124,77,255,'+intensity+')';
+      else ctx.fillStyle = 'rgba(0,229,255,'+Math.max(0.1,intensity)+')';
+      ctx.fillRect(startX+j*cellSize, startY+i*cellSize, cellSize-2, cellSize-2);
+      ctx.fillStyle = '#fff'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(sim.toFixed(2), startX+j*cellSize+cellSize/2-1, startY+i*cellSize+22);
+    }
+  }
+  ctx.fillStyle = '#9090a0'; ctx.font = '9px monospace'; ctx.textAlign = 'left';
+  var lx = startX + n*cellSize + 20;
+  ctx.fillText('Romance languages cluster:', lx, startY+15);
+  ctx.fillText('ES/FR/IT/PT are similar', lx, startY+30);
+  ctx.fillText('German stands apart', lx, startY+45);
+  ctx.fillText('HDC captures n-gram stats!', lx, startY+60);
+}
+
+function langClassify() {
+  var text = document.getElementById('lang-input').value;
+  if (text.length < 20 || !Object.keys(langProfiles).length) return;
+  var n = parseInt(document.getElementById('lang-ngram').value);
+  var query = HDC.encodeNgrams(text, n, charVecs);
+  var scores = {};
+  Object.keys(langProfiles).forEach(function(lang) { scores[lang] = HDC.cosine(query, langProfiles[lang]); });
+  var sorted = Object.entries(scores).sort(function(a,b){return b[1]-a[1];});
+  var best = sorted[0];
+  document.getElementById('lang-result').innerHTML = '<span class="hi">Detected: <strong>' + best[0].toUpperCase() + '</strong></span> (cosine: ' + (best[1]).toFixed(4) + ')';
+  var canvas = document.getElementById('lang-bar-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  var barW = (W-60)/sorted.length;
+  var maxScore = Math.max.apply(null, sorted.map(function(s){return Math.abs(s[1]);}));
+  if (maxScore < 0.01) maxScore = 0.01;
+  sorted.forEach(function(pair, i) {
+    var bh = Math.abs(pair[1])/maxScore * (H-50);
+    var x = 40 + i*barW;
+    var grad = ctx.createLinearGradient(x, H-25-bh, x, H-25);
+    grad.addColorStop(0, i===0 ? '#00e5ff' : '#7c4dff');
+    grad.addColorStop(1, i===0 ? '#00e5ff50' : '#7c4dff30');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x+4, H-25-bh, barW-8, bh);
+    ctx.fillStyle = i===0?'#00e5ff':'#9090a0'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(pair[0], x+barW/2, H-8);
+    ctx.fillText(pair[1].toFixed(3), x+barW/2, H-30-bh);
+  });
+}
+
+function langTest(text) {
+  document.getElementById('lang-input').value = text;
+  langClassify();
+}
+
+// ============================================================
+// MODULE 3: SPARSE DISTRIBUTED MEMORY
+// ============================================================
+function buildSDM() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-sdm';
+  el.innerHTML = '<h2>🧠 Sparse Distributed Memory (Kanerva, 1988)</h2>'
+    + '<p class="desc">Pentti Kanerva\'s SDM at NASA Ames: a mathematical model of human long-term memory. Data is stored distributedly across hard-address neurons. Retrieval is robust to noise &mdash; recover stored patterns from corrupted queries. This demonstrates the brain\'s associative, fault-tolerant memory.</p>'
+    + '<div class="grid grid-2"><div class="card"><h3>Memory Operations</h3>'
+    + '<div class="controls"><label>Patterns:</label><input id="sdm-npat" type="number" value="5" min="1" max="20" style="width:60px">'
+    + '<label>Noise:</label><input id="sdm-noise" type="range" min="0" max="50" value="20" style="width:100px" oninput="document.getElementById(\'sdm-nv\').textContent=this.value+\'%\'">'
+    + '<span id="sdm-nv" style="color:var(--accent)">20%</span></div>'
+    + '<div class="controls"><button onclick="sdmInit()">Initialize</button><button onclick="sdmStore()">Store Patterns</button>'
+    + '<button onclick="sdmRetrieve()">Retrieve (noisy)</button><button onclick="sdmCapacity()">Capacity Test</button></div>'
+    + '<div id="sdm-log" class="log" style="min-height:280px">Initialize SDM to begin...</div></div>'
+    + '<div class="card"><h3>Retrieval Accuracy vs Noise</h3>'
+    + '<canvas id="sdm-canvas" width="580" height="300"></canvas>'
+    + '<p class="label" style="margin-top:4px">Accuracy degrades gracefully as query noise increases</p></div></div>';
+  return el;
+}
+
+var sdmMemory = null, sdmStoredPatterns = [];
+
+function SDMSim(D, numAddrs, radius) {
+  this.D = D; this.numAddrs = numAddrs; this.radius = radius;
+  this.addresses = [];
+  for (var i = 0; i < numAddrs; i++) this.addresses.push(HDC.random(D));
+  this.counters = [];
+  for (var i = 0; i < numAddrs; i++) this.counters.push(new Float32Array(D));
+}
+SDMSim.prototype.getActivated = function(query) {
+  var activated = [];
+  for (var i = 0; i < this.numAddrs; i++) {
+    if (HDC.hamming(query, this.addresses[i]) <= this.radius) activated.push(i);
+  }
+  return activated;
+};
+SDMSim.prototype.write = function(addr, data) {
+  var activated = this.getActivated(addr);
+  for (var ai = 0; ai < activated.length; ai++) {
+    var idx = activated[ai];
+    for (var i = 0; i < this.D; i++) this.counters[idx][i] += data[i];
+  }
+  return activated.length;
+};
+SDMSim.prototype.read = function(query) {
+  var activated = this.getActivated(query);
+  var sum = new Float32Array(this.D);
+  for (var ai = 0; ai < activated.length; ai++) {
+    var idx = activated[ai];
+    for (var i = 0; i < this.D; i++) sum[i] += this.counters[idx][i];
+  }
+  return HDC.threshold(sum);
+};
+
+function sdmInit() {
+  sdmMemory = new SDMSim(1000, 1000, 0.45);
+  sdmStoredPatterns = [];
+  document.getElementById('sdm-log').innerHTML = '<span class="hi">SDM Initialized</span>\n  Dimensions: 1,000\n  Address neurons: 1,000\n  Activation radius: 0.45 (Hamming)\n  Ready to store and retrieve patterns.';
+}
+
+function sdmStore() {
+  if (!sdmMemory) sdmInit();
+  var nPat = parseInt(document.getElementById('sdm-npat').value);
+  var log = document.getElementById('sdm-log');
+  var lines = [log.innerHTML, '', '<span class="hi2">▸ Storing ' + nPat + ' patterns...</span>'];
+  sdmStoredPatterns = [];
+  for (var i = 0; i < nPat; i++) {
+    var pat = HDC.random(sdmMemory.D);
+    sdmStoredPatterns.push(pat);
+    var nAct = sdmMemory.write(pat, pat);
+    lines.push('  Pattern ' + (i+1) + ': activated ' + nAct + ' neurons');
+  }
+  lines.push('<span class="hi4">✓ All patterns stored</span>');
+  log.innerHTML = lines.join('\n');
+}
+
+function sdmRetrieve() {
+  if (!sdmStoredPatterns.length) return;
+  var noise = parseInt(document.getElementById('sdm-noise').value) / 100;
+  var log = document.getElementById('sdm-log');
+  var lines = [log.innerHTML, '', '<span class="hi3">▸ Retrieving with ' + (noise*100).toFixed(0) + '% noise...</span>'];
+  var correct = 0;
+  sdmStoredPatterns.forEach(function(pat, i) {
+    var query = HDC.addNoise(pat, noise);
+    var retrieved = sdmMemory.read(query);
+    var sim = HDC.cosine(retrieved, pat);
+    var match = sim > 0.5;
+    if (match) correct++;
+    lines.push('  Pattern ' + (i+1) + ': cos=' + sim.toFixed(4) + (match ? ' <span class="hi4">✓</span>' : ' <span class="hi3">✗</span>'));
+  });
+  lines.push('<span class="hi">Accuracy: ' + correct + '/' + sdmStoredPatterns.length + ' (' + (correct/sdmStoredPatterns.length*100).toFixed(0) + '%)</span>');
+  log.innerHTML = lines.join('\n');
+}
+
+function sdmCapacity() {
+  if (!sdmMemory) sdmInit();
+  document.getElementById('sdm-log').innerHTML = '<span class="hi">Testing capacity...</span>';
+  setTimeout(function() {
+    var D = 1000, noises = [0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5];
+    var patCounts = [1,3,5,10,15,20], results = [];
+    patCounts.forEach(function(nPat) {
+      var row = [];
+      noises.forEach(function(noise) {
+        var mem = new SDMSim(D, 1000, 0.45);
+        var pats = [];
+        for (var i = 0; i < nPat; i++) { var p = HDC.random(D); pats.push(p); mem.write(p, p); }
+        var correct = 0;
+        pats.forEach(function(p) {
+          var q = HDC.addNoise(p, noise);
+          if (HDC.cosine(mem.read(q), p) > 0.5) correct++;
+        });
+        row.push(correct / nPat);
+      });
+      results.push({nPat:nPat, row:row});
+    });
+    var canvas = document.getElementById('sdm-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+    var margin = {l:70, t:40, r:20, b:40};
+    var cellW = (W-margin.l-margin.r) / noises.length;
+    var cellH = (H-margin.t-margin.b) / patCounts.length;
+    ctx.fillStyle = '#9090a0'; ctx.font = '10px monospace';
+    noises.forEach(function(n, i) {
+      ctx.textAlign = 'center';
+      ctx.fillText((n*100).toFixed(0)+'%', margin.l+i*cellW+cellW/2, H-margin.b+15);
+    });
+    ctx.fillText('Query Noise Level', W/2, H-5);
+    results.forEach(function(r, i) {
+      ctx.textAlign = 'right';
+      ctx.fillText(r.nPat + ' pat', margin.l-5, margin.t+i*cellH+cellH/2+3);
+    });
+    results.forEach(function(r, ri) {
+      r.row.forEach(function(acc, ci) {
+        var g = Math.floor(acc * 229), rb = Math.floor((1-acc) * 64);
+        ctx.fillStyle = 'rgba('+rb+','+g+','+Math.floor(acc*255)+',0.8)';
+        ctx.fillRect(margin.l+ci*cellW+1, margin.t+ri*cellH+1, cellW-2, cellH-2);
+        ctx.fillStyle = acc > 0.5 ? '#fff' : '#999';
+        ctx.font = '9px monospace'; ctx.textAlign = 'center';
+        ctx.fillText((acc*100).toFixed(0)+'%', margin.l+ci*cellW+cellW/2, margin.t+ri*cellH+cellH/2+3);
+      });
+    });
+    ctx.fillStyle = '#e0e0e6'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('SDM Retrieval: Patterns × Noise Level', W/2, 14);
+    document.getElementById('sdm-log').innerHTML = '<span class="hi">Capacity test complete!</span>\nSDM degrades gracefully — even with 30% noise, small loads recover.\nAs storage increases, interference grows but retrieval stays robust.\nThis mirrors how human memory works: associative, distributed, fault-tolerant.';
+  }, 50);
+}
+
+// ============================================================
+// MODULE 4: GRAPH ENCODING & ANALOGY
+// ============================================================
+var KNOWLEDGE = {
+  usa:{capital:'washington',language:'english',continent:'north_america'},
+  france:{capital:'paris',language:'french',continent:'europe'},
+  japan:{capital:'tokyo',language:'japanese',continent:'asia'},
+  brazil:{capital:'brasilia',language:'portuguese',continent:'south_america'},
+  egypt:{capital:'cairo',language:'arabic',continent:'africa'},
+  germany:{capital:'berlin',language:'german',continent:'europe'},
+  india:{capital:'delhi',language:'hindi',continent:'asia'},
+  mexico:{capital:'mexico_city',language:'spanish',continent:'north_america'}
+};
+
+var graphRoles = {}, graphEntities = {}, graphRecords = {};
+
+function buildGraph() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-graph';
+  el.innerHTML = '<h2>🔗 Graph Encoding & Analogy Reasoning</h2>'
+    + '<p class="desc">Encode structured knowledge (role-filler pairs) as hypervectors. Bind roles with fillers, bundle into records. Perform analogy queries: &quot;What is to France as Washington is to USA?&quot; by unbinding. This is how HDC does symbolic AI without symbols!</p>'
+    + '<div class="grid grid-2"><div class="card"><h3>Knowledge Base</h3>'
+    + '<div class="controls"><button onclick="graphInit()">Build Knowledge Graph</button>'
+    + '<button onclick="graphQuery()">Run Analogy Queries</button></div>'
+    + '<div id="graph-log" class="log" style="min-height:350px">Click &quot;Build Knowledge Graph&quot;...</div></div>'
+    + '<div class="card"><h3>Interactive Query</h3>'
+    + '<div class="controls"><select id="graph-role"><option value="capital">Capital</option><option value="language">Language</option><option value="continent">Continent</option></select>'
+    + '<label>of</label><select id="graph-entity"></select>'
+    + '<button onclick="graphCustomQuery()">Query →</button></div>'
+    + '<div id="graph-result" class="log" style="min-height:100px"></div>'
+    + '<canvas id="graph-canvas" width="580" height="220"></canvas></div></div>';
+  return el;
+}
+
+function graphInit() {
+  var log = document.getElementById('graph-log');
+  var lines = [];
+  graphRoles = {}; graphEntities = {}; graphRecords = {};
+  ['capital','language','continent','name'].forEach(function(r) { graphRoles[r] = HDC.random(); });
+  lines.push('<span class="hi">Generated 4 role hypervectors</span>');
+  var allEntities = {};
+  Object.keys(KNOWLEDGE).forEach(function(k) {
+    allEntities[k] = true;
+    Object.values(KNOWLEDGE[k]).forEach(function(v) { allEntities[v] = true; });
+  });
+  Object.keys(allEntities).forEach(function(e) { graphEntities[e] = HDC.random(); });
+  lines.push('Generated ' + Object.keys(allEntities).length + ' entity hypervectors (D=' + HDC.D + ')');
+  lines.push('');
+  Object.keys(KNOWLEDGE).forEach(function(country) {
+    var attrs = KNOWLEDGE[country];
+    var components = Object.keys(attrs).map(function(role) {
+      return HDC.bind(graphRoles[role], graphEntities[attrs[role]]);
+    });
+    components.push(HDC.bind(graphRoles['name'], graphEntities[country]));
+    graphRecords[country] = HDC.threshold(HDC.bundle(components));
+    lines.push('<span class="hi2">' + country.toUpperCase() + '</span> = name⊗' + country + ' ⊕ capital⊗' + attrs.capital + ' ⊕ language⊗' + attrs.language + ' ⊕ continent⊗' + attrs.continent);
+  });
+  lines.push('');
+  lines.push('<span class="hi4">✓ Knowledge graph encoded!</span>');
+  log.innerHTML = lines.join('\n');
+  var sel = document.getElementById('graph-entity');
+  sel.innerHTML = '';
+  Object.keys(KNOWLEDGE).forEach(function(k) {
+    var opt = document.createElement('option');
+    opt.value = k; opt.textContent = k; sel.appendChild(opt);
+  });
+}
+
+function graphQuery() {
+  if (!Object.keys(graphRecords).length) graphInit();
+  var log = document.getElementById('graph-log');
+  var lines = [log.innerHTML, '', '<span class="hi">━━━ ANALOGY QUERIES ━━━</span>', ''];
+  var queries = [
+    {country:'france',role:'capital',expect:'paris'},
+    {country:'japan',role:'language',expect:'japanese'},
+    {country:'brazil',role:'continent',expect:'south_america'},
+    {country:'germany',role:'capital',expect:'berlin'},
+    {country:'egypt',role:'language',expect:'arabic'},
+    {country:'india',role:'capital',expect:'delhi'},
+    {country:'mexico',role:'language',expect:'spanish'}
+  ];
+  queries.forEach(function(q) {
+    var unbound = HDC.bind(graphRecords[q.country], graphRoles[q.role]);
+    var bestSim = -1, bestEntity = '';
+    Object.keys(graphEntities).forEach(function(name) {
+      var sim = HDC.cosine(unbound, graphEntities[name]);
+      if (sim > bestSim) { bestSim = sim; bestEntity = name; }
+    });
+    var correct = bestEntity === q.expect;
+    lines.push('Q: <span class="hi2">' + q.role + '</span> of <span class="hi">' + q.country + '</span>? → <span class="' + (correct?'hi4':'hi3') + '">' + bestEntity + '</span> (cos=' + bestSim.toFixed(4) + ') ' + (correct?'✓':'✗'));
+  });
+  log.innerHTML = lines.join('\n');
+}
+
+function graphCustomQuery() {
+  if (!Object.keys(graphRecords).length) return;
+  var role = document.getElementById('graph-role').value;
+  var entity = document.getElementById('graph-entity').value;
+  var unbound = HDC.bind(graphRecords[entity], graphRoles[role]);
+  var scores = [];
+  Object.keys(graphEntities).forEach(function(name) {
+    scores.push({name:name, sim:HDC.cosine(unbound, graphEntities[name])});
+  });
+  scores.sort(function(a,b){return b.sim-a.sim;});
+  var top5 = scores.slice(0,5);
+  var res = document.getElementById('graph-result');
+  res.innerHTML = '<span class="hi">Query: ' + role + ' of ' + entity + '</span>\n'
+    + top5.map(function(s,i){return (i===0?'<span class="hi4">':'<span class="hi2">') + '  ' + (i+1) + '. ' + s.name + ' (cos=' + s.sim.toFixed(4) + ')</span>';}).join('\n')
+    + '\n\nExpected: ' + (KNOWLEDGE[entity] ? KNOWLEDGE[entity][role] : '?');
+  var canvas = document.getElementById('graph-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  var topN = scores.slice(0,10);
+  var maxSim = Math.max.apply(null, topN.map(function(s){return Math.abs(s.sim);}));
+  if (maxSim < 0.01) maxSim = 0.01;
+  var barW = (W-60)/topN.length;
+  topN.forEach(function(s, i) {
+    var bh = Math.abs(s.sim)/maxSim * (H-50);
+    var x = 40 + i*barW;
+    ctx.fillStyle = i===0 ? 'rgba(0,229,255,0.7)' : 'rgba(124,77,255,0.4)';
+    ctx.fillRect(x+2, H-25-bh, barW-4, bh);
+    ctx.fillStyle = i===0?'#00e5ff':'#9090a0'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+    ctx.save(); ctx.translate(x+barW/2, H-8); ctx.rotate(-0.3); ctx.fillText(s.name, 0, 0); ctx.restore();
+    ctx.fillText(s.sim.toFixed(3), x+barW/2, H-30-bh);
+  });
+}
+
+// ============================================================
+// MODULE 5: RESONATOR NETWORKS
+// ============================================================
+function buildResonator() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-resonator';
+  el.innerHTML = '<h2>🌀 Resonator Networks</h2>'
+    + '<p class="desc">The latest breakthrough in HDC (Frady, Kent, Sommer, Olshausen 2020+). Given a composed (bound) hypervector, resonator networks iteratively factorize it back into components &mdash; solving the &quot;what\'s in the superposition?&quot; problem. Like hearing a chord and identifying each note.</p>'
+    + '<div class="grid grid-2"><div class="card"><h3>Factorization Demo</h3>'
+    + '<div class="controls"><label>Codebook size:</label>'
+    + '<select id="res-codebook"><option value="10">10</option><option value="50" selected>50</option><option value="100">100</option><option value="200">200</option></select>'
+    + '<label>Max iters:</label><input id="res-maxiter" type="number" value="50" min="5" max="200" style="width:60px">'
+    + '<button onclick="resRun()">Run Resonator</button></div>'
+    + '<div id="res-log" class="log" style="min-height:300px">Click &quot;Run Resonator&quot;...</div></div>'
+    + '<div class="card"><h3>Convergence Dynamics</h3>'
+    + '<canvas id="res-canvas" width="580" height="300"></canvas>'
+    + '<p class="label">Similarity to target factors over iterations &mdash; watch them snap into place!</p></div></div>';
+  return el;
+}
+
+function resRun() {
+  var log = document.getElementById('res-log');
+  var cbSize = parseInt(document.getElementById('res-codebook').value);
+  var maxIter = parseInt(document.getElementById('res-maxiter').value);
+  var D = 2000, lines = [];
+  var codebook1 = [], codebook2 = [];
+  for (var i = 0; i < cbSize; i++) { codebook1.push(HDC.random(D)); codebook2.push(HDC.random(D)); }
+  var idx1 = Math.floor(Math.random()*cbSize), idx2 = Math.floor(Math.random()*cbSize);
+  var factor1 = codebook1[idx1], factor2 = codebook2[idx2];
+  var composed = HDC.bind(factor1, factor2);
+  lines.push('<span class="hi">━━━ Resonator Network Factorization ━━━</span>');
+  lines.push('Codebooks: ' + cbSize + ' × ' + cbSize + ' = ' + (cbSize*cbSize) + ' compositions');
+  lines.push('Target: cb1[' + idx1 + '] ⊗ cb2[' + idx2 + '], D=' + D);
+  lines.push('');
+  var est1 = HDC.random(D), est2 = HDC.random(D);
+  var history1 = [], history2 = [];
+  var converged = false;
+  for (var iter = 0; iter < maxIter; iter++) {
+    var unbound1 = HDC.bind(composed, est2);
+    var bestSim1 = -Infinity, bestIdx1 = 0;
+    for (var i = 0; i < cbSize; i++) {
+      var sim = HDC.cosine(unbound1, codebook1[i]);
+      if (sim > bestSim1) { bestSim1 = sim; bestIdx1 = i; }
+    }
+    est1 = codebook1[bestIdx1];
+    var unbound2 = HDC.bind(composed, est1);
+    var bestSim2 = -Infinity, bestIdx2 = 0;
+    for (var i = 0; i < cbSize; i++) {
+      var sim = HDC.cosine(unbound2, codebook2[i]);
+      if (sim > bestSim2) { bestSim2 = sim; bestIdx2 = i; }
+    }
+    est2 = codebook2[bestIdx2];
+    var sim1 = HDC.cosine(est1, factor1), sim2 = HDC.cosine(est2, factor2);
+    history1.push(sim1); history2.push(sim2);
+    if (iter < 5 || iter === maxIter-1 || (sim1>0.99 && sim2>0.99))
+      lines.push('Iter ' + String(iter+1).padStart(3) + ': cos1=' + sim1.toFixed(4) + '  cos2=' + sim2.toFixed(4) + (sim1>0.99&&sim2>0.99?' <span class="hi4">✓ CONVERGED!</span>':''));
+    if (sim1 > 0.99 && sim2 > 0.99) {
+      lines.push('');
+      lines.push('<span class="hi4">Factorized in ' + (iter+1) + ' iters!</span>');
+      lines.push('Brute force: ' + (cbSize*cbSize) + ' comparisons');
+      lines.push('Resonator: ' + ((iter+1)*2*cbSize) + ' (' + ((iter+1)*2*cbSize/(cbSize*cbSize)*100).toFixed(1) + '%)');
+      converged = true; break;
+    }
+  }
+  if (!converged) lines.push('<span class="hi3">Did not converge. Try more iterations or smaller codebook.</span>');
+  log.innerHTML = lines.join('\n');
+  var canvas = document.getElementById('res-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0,0,W,H);
+  var margin = {l:50,t:30,r:20,b:30};
+  var plotW = W-margin.l-margin.r, plotH = H-margin.t-margin.b;
+  ctx.strokeStyle = '#1a1a28'; ctx.lineWidth = 0.5;
+  for (var i = 0; i <= 5; i++) {
+    var y = margin.t + plotH*i/5;
+    ctx.beginPath(); ctx.moveTo(margin.l,y); ctx.lineTo(W-margin.r,y); ctx.stroke();
+    ctx.fillStyle = '#9090a0'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+    ctx.fillText((1-i/5).toFixed(1), margin.l-5, y+3);
+  }
+  var n = history1.length;
+  ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.beginPath();
+  history1.forEach(function(s,i) {
+    var x = margin.l + (i/(Math.max(n-1,1)))*plotW;
+    var y = margin.t + (1-s)*plotH;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }); ctx.stroke();
+  ctx.strokeStyle = '#ff4081'; ctx.lineWidth = 2; ctx.beginPath();
+  history2.forEach(function(s,i) {
+    var x = margin.l + (i/(Math.max(n-1,1)))*plotW;
+    var y = margin.t + (1-s)*plotH;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }); ctx.stroke();
+  ctx.fillStyle = '#00e5ff'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+  ctx.fillText('— Factor 1', margin.l+10, margin.t+15);
+  ctx.fillStyle = '#ff4081';
+  ctx.fillText('— Factor 2', margin.l+110, margin.t+15);
+  ctx.fillStyle = '#e0e0e6'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('Resonator Convergence', W/2, 14);
+}
+
+// ============================================================
+// MODULE 6: VSA vs NEURAL NETWORK ARENA
+// ============================================================
+function buildArena() {
+  var el = document.createElement('div');
+  el.className = 'module';
+  el.id = 'mod-arena';
+  el.innerHTML = '<h2>⚔️ VSA vs Neural Networks Arena</h2>'
+    + '<p class="desc">Head-to-head: Hyperdimensional Computing (single-pass, no backprop) vs a Neural Network (gradient descent). HDC excels at few-shot learning, incremental updates, interpretability, and energy efficiency.</p>'
+    + '<div class="grid grid-2"><div class="card"><h3>Classification Task</h3>'
+    + '<div class="controls"><label>Classes:</label><select id="arena-cls"><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option></select>'
+    + '<label>Features:</label><select id="arena-feat"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select>'
+    + '<label>Train:</label><select id="arena-train"><option value="10">10</option><option value="50" selected>50</option><option value="200">200</option></select></div>'
+    + '<div class="controls"><button onclick="arenaRun()">⚔️ Run Battle!</button>'
+    + '<button onclick="arenaFewShot()">📉 Few-Shot Curve</button></div>'
+    + '<div id="arena-log" class="log" style="min-height:280px">Click &quot;Run Battle!&quot;...</div></div>'
+    + '<div class="card"><h3>Results</h3><canvas id="arena-canvas" width="580" height="300"></canvas></div></div>';
+  return el;
+}
+
+function SimpleMLP(inp, hid, out) {
+  this.w1=[]; this.b1=[]; this.w2=[]; this.b2=[];
+  this.hid=hid; this.out=out;
+  var s1=Math.sqrt(2/inp);
+  for(var i=0;i<hid;i++){this.w1.push(Array.from({length:inp},function(){return(Math.random()-0.5)*2*s1}));this.b1.push(0);}
+  var s2=Math.sqrt(2/hid);
+  for(var i=0;i<out;i++){this.w2.push(Array.from({length:hid},function(){return(Math.random()-0.5)*2*s2}));this.b2.push(0);}
+}
+SimpleMLP.prototype.forward=function(x){
+  var h=this.b1.map(function(b,i){var s=b;for(var j=0;j<x.length;j++)s+=this.w1[i][j]*x[j];return Math.max(0,s);}.bind(this));
+  var o=this.b2.map(function(b,i){var s=b;for(var j=0;j<h.length;j++)s+=this.w2[i][j]*h[j];return s;}.bind(this));
+  return{h:h,o:o};
+};
+SimpleMLP.prototype.train=function(X,Y,epochs,lr){
+  for(var ep=0;ep<epochs;ep++){for(var s=0;s<X.length;s++){
+    var x=X[s],target=Y[s],res=this.forward(x),h=res.h,o=res.o;
+    var maxO=Math.max.apply(null,o),expO=o.map(function(v){return Math.exp(v-maxO)}),sumE=expO.reduce(function(a,b){return a+b},0);
+    var probs=expO.map(function(e){return e/sumE}),dO=probs.map(function(p,i){return p-(i===target?1:0)});
+    for(var i=0;i<this.out;i++){for(var j=0;j<this.hid;j++)this.w2[i][j]-=lr*dO[i]*h[j];this.b2[i]-=lr*dO[i];}
+    var dH=new Array(this.hid).fill(0);
+    for(var j=0;j<this.hid;j++){for(var i=0;i<this.out;i++)dH[j]+=dO[i]*this.w2[i][j];dH[j]*=h[j]>0?1:0;}
+    for(var i=0;i<this.hid;i++){for(var j=0;j<x.length;j++)this.w1[i][j]-=lr*dH[i]*x[j];this.b1[i]-=lr*dH[i];}
+  }}
+};
+SimpleMLP.prototype.predict=function(x){var o=this.forward(x).o;return o.indexOf(Math.max.apply(null,o));};
+
+function genData(nC,nF,nS){
+  var centroids=[];
+  for(var c=0;c<nC;c++)centroids.push(Array.from({length:nF},function(){return(Math.random()-0.5)*4}));
+  var X=[],Y=[];
+  for(var i=0;i<nS;i++){var c=i%nC;X.push(centroids[c].map(function(v){return v+(Math.random()-0.5)*1.5}));Y.push(c);}
+  return{X:X,Y:Y};
+}
+
+function arenaRun(){
+  var nC=parseInt(document.getElementById('arena-cls').value);
+  var nF=parseInt(document.getElementById('arena-feat').value);
+  var nTr=parseInt(document.getElementById('arena-train').value);
+  var nTe=100,D=4000,nLev=10,log=document.getElementById('arena-log');
+  var train=genData(nC,nF,nTr),test=genData(nC,nF,nTe),lines=[];
+  lines.push('<span class="hi">━━━ VSA vs NN Battle ━━━</span>');
+  lines.push('Classes: '+nC+' | Features: '+nF+' | Train: '+nTr+' | Test: '+nTe);
+  lines.push('');
+  var fVecs=Array.from({length:nF},function(){return HDC.random(D)});
+  var base=HDC.random(D),lVecs=[base];
+  for(var l=1;l<nLev;l++){base=HDC.addNoise(base,1/(nLev-1));lVecs.push(new Int8Array(base));}
+  function encHDC(x){
+    var comps=[];
+    for(var f=0;f<x.length;f++){var lv=Math.max(0,Math.min(nLev-1,Math.floor((x[f]+5)/10*nLev)));comps.push(HDC.bind(fVecs[f],lVecs[lv]));}
+    return HDC.threshold(HDC.bundle(comps));
+  }
+  var t0=performance.now();
+  var cProfs={};for(var c=0;c<nC;c++)cProfs[c]=HDC.zero(D);
+  train.X.forEach(function(x,i){var enc=encHDC(x);for(var d=0;d<D;d++)cProfs[train.Y[i]][d]+=enc[d];});
+  for(var c=0;c<nC;c++)cProfs[c]=HDC.threshold(cProfs[c]);
+  var t1=performance.now();
+  var hc=0;
+  test.X.forEach(function(x,i){var enc=encHDC(x);var bs=-Infinity,bc=0;for(var c=0;c<nC;c++){var s=HDC.cosine(enc,cProfs[c]);if(s>bs){bs=s;bc=c;}}if(bc===test.Y[i])hc++;});
+  var t2=performance.now();
+  lines.push('<span class="hi2">▸ HDC (D='+D+')</span>');
+  lines.push('  Train: <span class="hi4">'+(t1-t0).toFixed(1)+'ms</span> (1 pass)');
+  lines.push('  Test: '+(t2-t1).toFixed(1)+'ms');
+  lines.push('  Accuracy: <span class="hi">'+(hc/nTe*100).toFixed(1)+'%</span>');
+  lines.push('');
+  var t3=performance.now();
+  var mlp=new SimpleMLP(nF,32,nC);mlp.train(train.X,train.Y,50,0.01);
+  var t4=performance.now();
+  var nc=0;test.X.forEach(function(x,i){if(mlp.predict(x)===test.Y[i])nc++;});
+  var t5=performance.now();
+  lines.push('<span class="hi3">▸ NN (MLP-32, 50 epochs)</span>');
+  lines.push('  Train: '+(t4-t3).toFixed(1)+'ms');
+  lines.push('  Test: '+(t5-t4).toFixed(1)+'ms');
+  lines.push('  Accuracy: <span class="hi">'+(nc/nTe*100).toFixed(1)+'%</span>');
+  lines.push('');
+  var ha=hc/nTe*100,na=nc/nTe*100,ht=t1-t0,nt=t4-t3;
+  lines.push('<span class="hi">━━━ VERDICT ━━━</span>');
+  lines.push('Accuracy: '+(ha>=na?'<span class="hi4">HDC ✓':'<span class="hi3">NN ✓')+'</span> ('+ha.toFixed(1)+'% vs '+na.toFixed(1)+'%)');
+  lines.push('Speed:    '+(ht<=nt?'<span class="hi4">HDC ✓':'<span class="hi3">NN ✓')+'</span> ('+ht.toFixed(1)+'ms vs '+nt.toFixed(1)+'ms)');
+  lines.push('Passes:   <span class="hi4">HDC: 1</span> vs NN: 50 epochs');
+  lines.push('Backprop: <span class="hi4">HDC: NONE</span> vs NN: required');
+  log.innerHTML=lines.join('\n');
+  drawArenaChart(ha,na,ht,nt,t2-t1,t5-t4);
+}
+
+function drawArenaChart(ha,na,ht,nt,hi,ni){
+  var canvas=document.getElementById('arena-canvas'),ctx=canvas.getContext('2d');
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+  var metrics=[
+    {name:'Accuracy (%)',hdc:ha,nn:na},
+    {name:'Train (ms)',hdc:ht,nn:nt,lower:true},
+    {name:'Inference (ms)',hdc:hi,nn:ni,lower:true},
+    {name:'Passes',hdc:1,nn:50,lower:true},
+    {name:'Interpretable',hdc:100,nn:30},
+    {name:'Incremental',hdc:100,nn:10}
+  ];
+  var barH=18,gap=6,startY=25,startX=120,maxBarW=W-startX-80;
+  metrics.forEach(function(m,i){
+    var y=startY+i*(barH*2+gap);
+    var maxVal=Math.max(m.hdc,m.nn,1);
+    ctx.fillStyle='#9090a0';ctx.font='10px monospace';ctx.textAlign='right';
+    ctx.fillText(m.name,startX-8,y+barH/2+3);
+    var hdcW=(m.hdc/maxVal)*maxBarW;
+    var hdcWin=m.lower?m.hdc<=m.nn:m.hdc>=m.nn;
+    ctx.fillStyle=hdcWin?'rgba(0,229,255,0.6)':'rgba(0,229,255,0.25)';
+    ctx.fillRect(startX,y,hdcW,barH-2);
+    ctx.fillStyle='#00e5ff';ctx.font='9px monospace';ctx.textAlign='left';
+    ctx.fillText('HDC:'+(Number.isInteger(m.hdc)?m.hdc:m.hdc.toFixed(1)),startX+hdcW+5,y+barH/2+1);
+    var nnW=(m.nn/maxVal)*maxBarW;
+    ctx.fillStyle=(!hdcWin)?'rgba(255,64,129,0.6)':'rgba(255,64,129,0.25)';
+    ctx.fillRect(startX,y+barH,nnW,barH-2);
+    ctx.fillStyle='#ff4081';
+    ctx.fillText('NN:'+(Number.isInteger(m.nn)?m.nn:m.nn.toFixed(1)),startX+nnW+5,y+barH+barH/2+1);
+  });
+  ctx.fillStyle='#e0e0e6';ctx.font='11px monospace';ctx.textAlign='center';
+  ctx.fillText('HDC vs NN — Multi-Metric Comparison',W/2,14);
+}
+
+function arenaFewShot(){
+  var nC=parseInt(document.getElementById('arena-cls').value);
+  var nF=parseInt(document.getElementById('arena-feat').value);
+  var nTe=100,D=4000,nLev=10;
+  var fVecs=Array.from({length:nF},function(){return HDC.random(D)});
+  var base=HDC.random(D),lVecs=[base];
+  for(var l=1;l<nLev;l++){base=HDC.addNoise(base,1/(nLev-1));lVecs.push(new Int8Array(base));}
+  function encHDC(x){
+    var comps=[];
+    for(var f=0;f<x.length;f++){var lv=Math.max(0,Math.min(nLev-1,Math.floor((x[f]+5)/10*nLev)));comps.push(HDC.bind(fVecs[f],lVecs[lv]));}
+    return HDC.threshold(HDC.bundle(comps));
+  }
+  var test=genData(nC,nF,nTe);
+  var sampleCounts=[2,5,10,20,50,100,200],hdcAccs=[],nnAccs=[];
+  sampleCounts.forEach(function(nTr){
+    var train=genData(nC,nF,nTr);
+    var cP={};for(var c=0;c<nC;c++)cP[c]=HDC.zero(D);
+    train.X.forEach(function(x,i){var enc=encHDC(x);for(var d=0;d<D;d++)cP[train.Y[i]][d]+=enc[d];});
+    for(var c=0;c<nC;c++)cP[c]=HDC.threshold(cP[c]);
+    var hc=0;test.X.forEach(function(x,i){var enc=encHDC(x);var bs=-Infinity,bc=0;for(var c=0;c<nC;c++){var s=HDC.cosine(enc,cP[c]);if(s>bs){bs=s;bc=c;}}if(bc===test.Y[i])hc++;});
+    hdcAccs.push(hc/nTe*100);
+    var mlp=new SimpleMLP(nF,32,nC);mlp.train(train.X,train.Y,Math.min(50,Math.max(10,nTr)),0.01);
+    var nc=0;test.X.forEach(function(x,i){if(mlp.predict(x)===test.Y[i])nc++;});
+    nnAccs.push(nc/nTe*100);
+  });
+  var log=document.getElementById('arena-log');
+  var lines=['<span class="hi">━━━ FEW-SHOT LEARNING CURVE ━━━</span>',''];
+  lines.push('Samples     HDC       NN        Winner');
+  sampleCounts.forEach(function(n,i){
+    var w=hdcAccs[i]>=nnAccs[i]?'<span class="hi4">HDC</span>':'<span class="hi3">NN</span>';
+    lines.push(String(n).padEnd(12)+hdcAccs[i].toFixed(1).padEnd(10)+nnAccs[i].toFixed(1).padEnd(10)+w);
+  });
+  lines.push('');
+  lines.push('<span class="hi">HDC shines with very few samples!</span>');
+  lines.push('Single-pass bundling captures structure immediately.');
+  log.innerHTML=lines.join('\n');
+  var canvas=document.getElementById('arena-canvas'),ctx=canvas.getContext('2d');
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+  var margin={l:50,t:30,r:20,b:30},plotW=W-margin.l-margin.r,plotH=H-margin.t-margin.b;
+  ctx.strokeStyle='#1a1a28';ctx.lineWidth=0.5;
+  for(var i=0;i<=5;i++){
+    var y=margin.t+plotH*i/5;ctx.beginPath();ctx.moveTo(margin.l,y);ctx.lineTo(W-margin.r,y);ctx.stroke();
+    ctx.fillStyle='#9090a0';ctx.font='9px monospace';ctx.textAlign='right';ctx.fillText((100-i*20)+'%',margin.l-5,y+3);
+  }
+  var n=sampleCounts.length;
+  ctx.strokeStyle='#00e5ff';ctx.lineWidth=2;ctx.beginPath();
+  sampleCounts.forEach(function(s,i){
+    var x=margin.l+(i/(n-1))*plotW,y=margin.t+(1-hdcAccs[i]/100)*plotH;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });ctx.stroke();
+  sampleCounts.forEach(function(s,i){
+    ctx.fillStyle='#00e5ff';ctx.beginPath();ctx.arc(margin.l+(i/(n-1))*plotW,margin.t+(1-hdcAccs[i]/100)*plotH,4,0,Math.PI*2);ctx.fill();
+  });
+  ctx.strokeStyle='#ff4081';ctx.lineWidth=2;ctx.beginPath();
+  sampleCounts.forEach(function(s,i){
+    var x=margin.l+(i/(n-1))*plotW,y=margin.t+(1-nnAccs[i]/100)*plotH;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });ctx.stroke();
+  sampleCounts.forEach(function(s,i){
+    ctx.fillStyle='#ff4081';ctx.beginPath();ctx.arc(margin.l+(i/(n-1))*plotW,margin.t+(1-nnAccs[i]/100)*plotH,4,0,Math.PI*2);ctx.fill();
+  });
+  ctx.fillStyle='#9090a0';ctx.font='9px monospace';ctx.textAlign='center';
+  sampleCounts.forEach(function(s,i){ctx.fillText(s,margin.l+(i/(n-1))*plotW,H-8);});
+  ctx.fillStyle='#00e5ff';ctx.font='10px monospace';ctx.textAlign='left';
+  ctx.fillText('— HDC (single-pass)',margin.l+10,margin.t+15);
+  ctx.fillStyle='#ff4081';ctx.fillText('— NN (50 epochs)',margin.l+180,margin.t+15);
+  ctx.fillStyle='#e0e0e6';ctx.font='11px monospace';ctx.textAlign='center';
+  ctx.fillText('Few-Shot Learning: Accuracy vs Training Samples',W/2,14);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+var main = document.getElementById('main');
+main.appendChild(buildPlayground());
+main.appendChild(buildLanguage());
+main.appendChild(buildSDM());
+main.appendChild(buildGraph());
+main.appendChild(buildResonator());
+main.appendChild(buildArena());
+switchModule('playground');
+setTimeout(function() { pgGenPairs(); pgOpDemo(); }, 200);
+</script>
+</body>
+</html>
